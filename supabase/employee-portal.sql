@@ -8,6 +8,7 @@ create table if not exists public.employee_profiles (
   display_name text not null default '',
   role text not null default 'employee' check (role in ('employee','manager')),
   approved boolean not null default false,
+  availability_days text[] not null default '{}',
   created_at timestamptz not null default now()
 );
 
@@ -24,6 +25,8 @@ create table if not exists public.employee_tasks (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.employee_profiles add column if not exists availability_days text[] not null default '{}';
 
 -- Create a profile automatically at signup. Only this exact owner email gets manager access.
 create or replace function public.handle_new_employee_user()
