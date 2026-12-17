@@ -27,6 +27,8 @@ create table if not exists public.employee_tasks (
 );
 
 alter table public.employee_profiles add column if not exists availability_days text[] not null default '{}';
+alter table public.employee_tasks add column if not exists due_time time;
+
 
 -- Create a profile automatically at signup. Only this exact owner email gets manager access.
 create or replace function public.handle_new_employee_user()
