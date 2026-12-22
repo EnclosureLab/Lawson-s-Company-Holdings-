@@ -14,6 +14,7 @@ create table if not exists public.staff_employees (
  availability_days text[] not null default '{}',
  skills text not null default '',
  manager_notes text not null default '',
+ legacy_user_id uuid unique references auth.users(id),
  created_by uuid references auth.users(id),
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now()
@@ -26,3 +27,23 @@ drop policy if exists "owner manages staff records" on public.staff_employees;
 create policy "owner manages staff records" on public.staff_employees for all to authenticated
 using (public.is_approved_manager()) with check (public.is_approved_manager());
 grant select, insert, update, delete on public.staff_employees to authenticated;
+
+-- Import existing employee accounts into the owner-managed team list.
+-- Safe to run more than once; original accounts and task records are retained.
+alter table public.staff_employees add column if not exists legacy_user_id uuid references auth.users(id);
+create unique index if not exists staff_employees_legacy_user_id_uidx
+ on public.staff_employees(legacy_user_id) where legacy_user_id is not null;
+
+insert into public.staff_employees
+ (full_name, employment_role, employment_status, availability_days, legacy_user_id, created_at, updated_at)
+select coalesce(nullif(trim(p.display_name),''),'Former employee'),
+ 'General Landscaping Crew Member','Active',coalesce(p.availability_days,'{}'::text[]),
+ p.user_id,coalesce(p.created_at,now()),now()
+from public.employee_profiles p
+where p.role='employee'
+on conflict (legacy_user_id) where legacy_user_id is not null do nothing;
+
+update public.employee_tasks t
+set staff_id=s.id
+from public.staff_employees s
+where t.employee_id=s.legacy_user_id and t.staff_id is null;
