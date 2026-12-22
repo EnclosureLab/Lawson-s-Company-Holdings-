@@ -47,3 +47,7 @@ update public.employee_tasks t
 set staff_id=s.id
 from public.staff_employees s
 where t.employee_id=s.legacy_user_id and t.staff_id is null;
+
+-- Store the employee's agreed percentage for each completed job record.
+alter table public.employee_tasks add column if not exists employee_percentage numeric(5,2) not null default 38
+ check (employee_percentage >= 0 and employee_percentage <= 100);
